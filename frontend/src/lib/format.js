@@ -28,6 +28,16 @@ export function currencySymbol(currency) {
     return part ? part.value : code
   } catch { return code }
 }
+// "₹ INR" where the code has a sign of its own, and plain "AED" where it has not. Pairing
+// currencySymbol(c) with c by hand reads "AED AED" for every code Intl has no narrow symbol for --
+// AED, CHF, SGD and most of the rest -- so the pairing lives here once instead of at each callsite.
+export function currencyLabel(currency) {
+  const code = String(currency || '').trim().toUpperCase()
+  if (!code) return ''
+  const sign = currencySymbol(code)
+  return sign === code ? code : `${sign} ${code}`
+}
+
 // Date and time in the viewer's own time zone, e.g. "16 Sept 2026, 4:45 pm". Expects an ISO timestamp with a zone (…Z).
 export function dateTimeText(value) {
   if (!value) return ''

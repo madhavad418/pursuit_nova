@@ -3,7 +3,7 @@ import { api } from '../lib/api'
 import { Button, Field, Input, Modal, PeoplePicker, Select, Spinner, TagsInput, Textarea } from './UI'
 import { isRequestedHiddenAdmin, visiblePickerUsers } from '../lib/users'
 import { useViewCurrency } from '../lib/useViewCurrency'
-import { currencySymbol } from '../lib/format'
+import { currencyLabel } from '../lib/format'
 
 export const LEAD_STATUSES = ['New', 'Assigned', 'Contacted', 'Engaged', 'Not Engaged', 'Qualified', 'Converted', 'On Hold', 'Unresponsive', 'Disqualified', 'Lost']
 export const LEAD_SOURCES = ['LinkedIn', 'Referral', 'Event', 'Conference', 'Website', 'Existing Customer', 'Partner', 'Management Reference', 'Outbound', 'RFP / Tender', 'Other']
@@ -100,7 +100,7 @@ export function ProspectEditor({ leadId, open, onClose, onSaved, onToast }) {
                 <Field label="Vertical" required hint="Add as many as apply — pick from the list or type new ones"><TagsInput disabled={locked('vertical')} required options={VERTICALS} value={form.vertical} onChange={v => set('vertical', v)} placeholder="e.g. Telecommunications" /></Field>
                 <Field label="Website">{input('website', { placeholder: 'https://' })}</Field>
                 <Field label="LinkedIn company">{input('linkedin_url', { placeholder: 'https://linkedin.com/company/...' })}</Field>
-                <Field label="Region">{select('region', <><option value="">Select region</option>{withCurrent(REGIONS, form.region).map(x => <option key={x}>{x}</option>)}</>)}</Field><Field label="Currency">{select('currency', <><option value="">Default for region</option>{withCurrent(fx.options, form.currency).map(c => <option key={c} value={c}>{currencySymbol(c)} {c}{c === fx.corporate ? ' (corporate)' : ''}</option>)}</>)}</Field>
+                <Field label="Region">{select('region', <><option value="">Select region</option>{withCurrent(REGIONS, form.region).map(x => <option key={x}>{x}</option>)}</>)}</Field><Field label="Currency">{select('currency', <><option value="">Default for region</option>{withCurrent(fx.options, form.currency).map(c => <option key={c} value={c}>{currencyLabel(c)}{c === fx.corporate ? ' (corporate)' : ''}</option>)}</>)}</Field>
                 <Field label="Country">{input('country', { maxLength: 100 })}</Field>
                 <Field label="State">{input('state', { maxLength: 100 })}</Field>
                 <Field label="City">{input('city', { maxLength: 100 })}</Field>

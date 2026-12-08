@@ -213,6 +213,16 @@ def get_permissions(user_id: int) -> list[str]:
 KPI_CATEGORIES = ("Business Development Manager", "Business Development Lead", "Presales Lead")
 LEGACY_CATEGORY = {"Account Management": "Business Development Manager", "Business Development": "Business Development Lead", "Presales": "Presales Lead"}
 
+def norm_email(value):
+    """The one spelling of an address the database keeps.
+
+    A pasted address carries invisible leading or trailing whitespace far more often than anyone
+    expects. The login lookup is an exact match, so an untrimmed address stored here locks its owner
+    out of a password they are typing correctly, and the Users list renders the space invisibly --
+    it reads as a wrong password and nothing on screen contradicts that.
+    """
+    return str(value or "").strip().lower()
+
 def canon_category(value):
     if not value: return value
     v = str(value).strip()
@@ -934,12 +944,13 @@ def health():
 
 @app.post("/api/auth/login")
 def login(p: Login, request: Request, response: Response):
-    key=(request.client.host if request.client else "unknown")+":"+p.email.lower()
+    email=norm_email(p.email)
+    key=(request.client.host if request.client else "unknown")+":"+email
     now=time.time(); dq=LOGIN_ATTEMPTS[key]
     while dq and now-dq[0]>600: dq.popleft()
     if len(dq)>=8:
         security_log(None,"LOGIN_THROTTLED",False,request,{"email":p.email}); raise HTTPException(429,"Too many login attempts. Try again later.")
-    rr=row(select(users.c.id,users.c.password_hash,users.c.active,users.c.mfa_enabled,users.c.mfa_secret).where(func.lower(users.c.email)==p.email.lower()))
+    rr=row(select(users.c.id,users.c.password_hash,users.c.active,users.c.mfa_enabled,users.c.mfa_secret).where(func.lower(func.trim(users.c.email))==email))
     if not rr or not rr["active"] or not verify_password(p.password,rr["password_hash"]):
         dq.append(now); security_log(rr["id"] if rr else None,"LOGIN_FAILED",False,request,{"email":p.email}); raise HTTPException(401,"Invalid credentials")
     if rr["mfa_enabled"]:
@@ -956,7 +967,11 @@ def logout(request: Request, response: Response, u=Depends(require_csrf)):
         p=jwt.decode(token,JWT_SECRET,algorithms=["HS256"]); exp=datetime.fromtimestamp(p["exp"],tz=timezone.utc)
         execute(insert(revoked_sessions).values(jti=p["jti"],user_id=u["id"],expires_at=exp))
     except Exception: pass
-    response.delete_cookie(SESSION_COOKIE,path="/"); response.delete_cookie(CSRF_COOKIE,path="/")
+    # Cleared with the attributes they were issued with. delete_cookie defaults to samesite="lax"
+    # and secure=False, so under COOKIE_SAMESITE=none the expiry went out shaped unlike the cookie
+    # it was meant to replace -- the deletion has to look like the cookie to be sure of landing.
+    response.delete_cookie(SESSION_COOKIE,path="/",secure=COOKIE_SECURE,samesite=COOKIE_SAMESITE,httponly=True)
+    response.delete_cookie(CSRF_COOKIE,path="/",secure=COOKIE_SECURE,samesite=COOKIE_SAMESITE)
     security_log(u["id"],"LOGOUT",True,request); return {"ok":True}
 
 @app.get("/api/auth/me")
@@ -1042,7 +1057,7 @@ def create_user(p:Payload,u=Depends(require_csrf)):
     manager_id=int(d["manager_id"]) if d.get("manager_id") else (None if is_super(u) else u["id"])
     ensure_manager_in_hierarchy(u,manager_id)
     validate_manager_assignment(None,manager_id)
-    uvals=dict(name=d["name"],email=d["email"].lower(),password_hash=hash_password(d["password"]),role_id=rr["id"],manager_id=manager_id,title=d.get("title"),region=d.get("region"),active=True)
+    uvals=dict(name=d["name"],email=norm_email(d["email"]),password_hash=hash_password(d["password"]),role_id=rr["id"],manager_id=manager_id,title=d.get("title"),region=d.get("region"),active=True)
     if _HAS_CATEGORY and d.get("category"): uvals["category"]=canon_category(d["category"])
     try: uid=execute(insert(users).values(**uvals))
     except IntegrityError: raise HTTPException(400,"Email already exists")
@@ -1055,7 +1070,7 @@ def update_user(user_id:int,p:Payload,u=Depends(require_csrf)):
     d=p.data; vals={}
     for k in (("name","email","manager_id","title","region","category","active") if _HAS_CATEGORY else ("name","email","manager_id","title","region","active")):
         if k in d: vals[k]=d[k] if d[k]!="" else None
-    if "email" in vals and vals["email"]: vals["email"]=vals["email"].strip().lower()
+    if "email" in vals and vals["email"]: vals["email"]=norm_email(vals["email"])
     if vals.get("category"): vals["category"]=canon_category(vals["category"])
     if d.get("role"):
         rr=row(select(roles).where(roles.c.name==d["role"]))

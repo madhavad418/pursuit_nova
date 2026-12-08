@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { currencySymbol, dateText, initials, money, pct } from './format.js'
+import { currencyLabel, currencySymbol, dateText, initials, money, pct } from './format.js'
 
 test('display helpers are deterministic', () => {
   assert.equal(initials('BD Executive'), 'BE')
@@ -41,4 +41,32 @@ test('currencySymbol gives the sign for a code, or the code when there is none',
   assert.equal(currencySymbol('AED'), 'AED', 'no narrow symbol -> the code itself')
   assert.equal(currencySymbol('ZZZ'), 'ZZZ')
   assert.equal(currencySymbol(''), '')
+})
+
+test('currencyLabel never repeats a code that has no sign of its own', () => {
+  // The reported bug: the picker read "AED AED" because the callsite paired the symbol with the
+  // code by hand, and for AED the symbol IS the code.
+  assert.equal(currencyLabel('AED'), 'AED')
+  assert.equal(currencyLabel('CHF'), 'CHF')
+  assert.equal(currencyLabel('ZZZ'), 'ZZZ')
+})
+
+test('currencyLabel still pairs a real sign with its code', () => {
+  assert.equal(currencyLabel('INR'), '₹ INR')
+  assert.equal(currencyLabel('USD'), '$ USD')
+  assert.equal(currencyLabel('GBP'), '£ GBP')
+})
+
+test('currencyLabel normalises like the rest of the module', () => {
+  assert.equal(currencyLabel(' aed '), 'AED')
+  assert.equal(currencyLabel('inr'), '₹ INR')
+  assert.equal(currencyLabel(''), '')
+  assert.equal(currencyLabel(null), '')
+})
+
+test('money labels an amount in the currency it was booked in', () => {
+  // The drawer's Value now leads with this rather than with a converted figure, so the code that
+  // comes out of it has to be the deal's own.
+  assert.match(money(1000, 'AED', false), /AED/)
+  assert.ok(!money(1000, 'AED', false).includes('₹'), 'an AED deal never renders a rupee sign')
 })

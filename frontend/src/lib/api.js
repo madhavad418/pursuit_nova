@@ -55,8 +55,15 @@ export async function login(email, password, otp = '') {
   return payload
 }
 
+// Signing out is a local act first. The POST revokes the session server-side and is worth
+// attempting, but it needs a live session and a fresh CSRF token to succeed -- so an expired or
+// already-revoked session made it throw, and the throw propagated all the way up and skipped every
+// line that actually signs the user out. Clicking "Sign out" then did nothing at all, precisely
+// when it mattered most. A failure here is never a reason to stay signed in.
 export async function logout() {
-  try { await request('/api/auth/logout', { method: 'POST' }) } finally { csrfToken = null }
+  try { await request('/api/auth/logout', { method: 'POST' }) }
+  catch { /* already gone, expired, or offline -- the local clear below still has to happen */ }
+  finally { csrfToken = null }
 }
 
 export const api = {

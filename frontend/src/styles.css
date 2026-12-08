@@ -318,6 +318,7 @@
 .currency-picker.is-stale>.input{border-color:#e8cf9f}
 .pipeline-column header b .unrated-mark{font-size:9px;font-weight:750;color:#8a5a00;margin-left:4px}
 .currency-sign{font-weight:800;margin-right:1px}
+.opp-summary .converted-note{display:block;font-size:8px;font-weight:650;color:var(--muted);margin-top:2px}
 .kpi-card .kpi-alltime{border-top:1px dashed #e3edf2;padding-top:6px;margin-top:2px;color:var(--muted)}
 .kpi-card .kpi-alltime b{color:var(--ink);font-weight:750}
 /* Lost sits beside won on the dashboard's currency cards: muted rather than alarming, because it is
