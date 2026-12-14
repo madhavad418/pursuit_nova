@@ -87,7 +87,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
 RFP_DOWNLOAD_EMAIL=os.getenv("RFP_DOWNLOAD_EMAIL", "rreddy@jsanconsulting.com").strip().lower()
 RFP_DOCUMENTS_PER_RFP=10
 # Supplier Network search follows its navigation allowlist; RFPs use ownership visibility.
-SUPPLIER_NETWORK_TAB_EMAILS={"chandrikabr@jsanconsulting.com","kmehta@jsanconsulting.com","kdasari@jsanconsulting.com"}
+SUPPLIER_NETWORK_TAB_EMAILS={"chandrikabr@jsanconsulting.com","kmehta@jsanconsulting.com","kdasari@jsanconsulting.com","vtumpala@jsanconsulting.com"}
 
 @asynccontextmanager
 async def lifespan(app):
